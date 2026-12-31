@@ -1,0 +1,4 @@
+package com.samplebank.creditcard.entity;
+import jakarta.persistence.*; import lombok.Getter; import lombok.Setter; import java.math.BigDecimal; import java.time.LocalDate;
+@Entity @Table(name="customers") @Getter @Setter
+public class Customer extends BaseEntity { @OneToOne private User user; private LocalDate dateOfBirth; private String mobile; private String employmentType; private String employerName; private BigDecimal annualSalaryUsd; private int existingCardCount; private String identityType; private String identityNumber; }
