@@ -48,6 +48,21 @@ class ApplicationIntegrationTest {
                 .andReturn().getResponse().getCookie("accessToken");
     }
 
+    @Test void preflightUsesConfiguredFrontendOrigin() throws Exception {
+        String frontend = "http://localhost:3000";
+        mvc.perform(options(APPS).header("Origin", frontend)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type,x-xsrf-token"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", frontend))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+        mvc.perform(options(APPS).header("Origin", "https://untrusted.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        mvc.perform(get(APPS).header("Origin", frontend)).andExpect(status().isUnauthorized());
+    }
+
     @Test void pinLifecycle() throws Exception {
         csrf = mvc.perform(get(AUTH+"csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
         Cookie owner = signup("owner");
