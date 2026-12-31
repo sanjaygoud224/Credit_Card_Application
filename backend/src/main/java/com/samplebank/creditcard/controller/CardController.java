@@ -1,7 +1,33 @@
 package com.samplebank.creditcard.controller;
-import com.samplebank.creditcard.service.BackendService; import org.springframework.http.*; import org.springframework.web.bind.annotation.*; import java.util.*;
-@RestController @RequestMapping("/api/v1/cards") public class CardController {private final BackendService s;public CardController(BackendService s){this.s=s;}
- @GetMapping public List<Map<String,Object>> list(){return s.cards();}
- @GetMapping("/{id}") public Map<String,Object> get(@PathVariable String id){return s.cards().stream().filter(x->x.get("cardId").equals(id)).findFirst().orElseThrow();}
- @PostMapping("/credentials/{applicationId}") public ResponseEntity<Map<String,Object>> reveal(@PathVariable String applicationId){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(s.reveal(ApplicationController.parse(applicationId)));}
+
+import com.samplebank.creditcard.dto.response.*;
+import com.samplebank.creditcard.service.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/cards")
+@RequiredArgsConstructor
+public class CardController {
+    private final CardService cards;
+    private final CardActor actor;
+
+    @GetMapping
+    public List<CardResponse> listMine() {
+        return cards.listMine(actor.require("ROLE_CUSTOMER"));
+    }
+
+    @GetMapping("/CARD-{id}")
+    public CardResponse getMine(@PathVariable Long id) {
+        return cards.getMine(actor.require("ROLE_CUSTOMER"), id);
+    }
+
+    @PostMapping("/credentials/APP-{id}")
+    public ResponseEntity<CredentialsResponse> reveal(@PathVariable Long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(cards.revealOnce(actor.require("ROLE_CUSTOMER"), id));
+    }
 }
