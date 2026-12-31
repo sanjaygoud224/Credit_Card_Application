@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-500: #0071e3;
+  --color-brand-600: #0066cc;
+  --color-brand-700: #004c99;
+  --color-brand-900: #1d1d1f;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Soft liquid ambient backdrop inspired by Aurel Liquid Hero + Apple UI */
+.liquid-canvas {
+  background-color: #f5f5f7;
+  background-image:
+    radial-gradient(at 8% 12%, rgba(251, 146, 60, 0.11) 0px, transparent 42%),
+    radial-gradient(at 92% 6%, rgba(56, 189, 248, 0.13) 0px, transparent 44%),
+    radial-gradient(at 78% 88%, rgba(167, 139, 250, 0.12) 0px, transparent 46%),
+    radial-gradient(at 18% 84%, rgba(52, 211, 153, 0.08) 0px, transparent 40%);
+  background-attachment: fixed;
+}
+
+/* Subtle dark liquid surface for hero sections */
+.liquid-dark-section {
+  background-color: #08080d;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 20% 20%, rgba(251, 146, 60, 0.08), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 82% 75%, rgba(139, 92, 246, 0.08), transparent 65%);
+}
+
+/* Apple-inspired frosted glass surface */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -18px rgba(15, 23, 42, 0.12);
+}
+
+/* Smooth fade-in animation for cards, modals, and route transitions */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow {
+    animation: none;
+  }
+  .animate-fade-in {
+    animation: none;
+  }
+}
