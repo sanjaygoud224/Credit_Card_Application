@@ -9,7 +9,7 @@ import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import com.samplebank.creditcard.exception.ApiException;
 import static org.springframework.http.HttpStatus.*;
 import com.samplebank.creditcard.util.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -20,16 +20,29 @@ import java.util.List;
 @Transactional
 public class CardServiceImpl implements CardService {
     private final CardRepository cards;
+    private final AuditLogRepository logs;
     private final EntityManager entities;
     private final CryptoConverter crypto;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
+    public CardStatusResponse unlock(Long actorId, Long cardId, String reason) {
+        if (reason == null || reason.isBlank())
+            throw new ApiException("VALIDATION_FAILED", "VALIDATION_FAILED", BAD_REQUEST);
+        Card card = cards.findLockedById(cardId)
+                .orElseThrow(() -> new ApiException("CARD_NOT_FOUND", "CARD_NOT_FOUND", NOT_FOUND));
+        if (card.getStatus() != CardStatus.LOCKED)
+            throw new ApiException("CARD_NOT_LOCKED", "CARD_NOT_LOCKED", CONFLICT);
+        card.unlock();
+        logs.save(new AuditLog("CARD_UNLOCKED", actorId, cardId, "SUCCESS"));
+        return new CardStatusResponse("CARD-" + cardId, card.getStatus());
+    }
+
     public CardResponse issueCard(Long applicationId, int score) {
-        if (score < 150) throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "SCORE_NOT_ELIGIBLE");
+        if (score < 150) throw new ApiException("SCORE_NOT_ELIGIBLE", "SCORE_NOT_ELIGIBLE", UNPROCESSABLE_ENTITY);
         Application application = entities.find(Application.class, applicationId, LockModeType.PESSIMISTIC_WRITE);
-        if (application == null) throw new ResponseStatusException(NOT_FOUND, "APPLICATION_NOT_FOUND");
+        if (application == null) throw new ApiException("APPLICATION_NOT_FOUND", "APPLICATION_NOT_FOUND", NOT_FOUND);
         if (cards.existsByApplication_Id(applicationId))
-            throw new ResponseStatusException(CONFLICT, "CARD_ALREADY_ISSUED");
+            throw new ApiException("CARD_ALREADY_ISSUED", "CARD_ALREADY_ISSUED", CONFLICT);
 
         String number = CardNumberGenerator.generate();
         String pin = PinGenerator.generate();
@@ -52,14 +65,14 @@ public class CardServiceImpl implements CardService {
     @Transactional(readOnly = true)
     public CardResponse getMine(Long userId, Long cardId) {
         return response(cards.findByIdAndApplication_Customer_User_Id(cardId, userId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "CARD_NOT_FOUND")));
+                .orElseThrow(() -> new ApiException("CARD_NOT_FOUND", "CARD_NOT_FOUND", NOT_FOUND)));
     }
 
     public CredentialsResponse revealOnce(Long userId, Long applicationId) {
         Card card = cards.findByApplication_IdAndApplication_Customer_User_Id(applicationId, userId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "CARD_NOT_FOUND"));
+                .orElseThrow(() -> new ApiException("CARD_NOT_FOUND", "CARD_NOT_FOUND", NOT_FOUND));
         if (card.getFirstPinEncrypted() == null)
-            throw new ResponseStatusException(CONFLICT, "CREDENTIALS_ALREADY_VIEWED");
+            throw new ApiException("CREDENTIALS_ALREADY_VIEWED", "CREDENTIALS_ALREADY_VIEWED", CONFLICT);
         String pin = crypto.decrypt(card.getFirstPinEncrypted());
         card.clearFirstPin();
         return new CredentialsResponse("CARD-" + card.getId(), crypto.decrypt(card.getCardNumber()),
