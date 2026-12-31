@@ -2,6 +2,7 @@ package com.samplebank.creditcard.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -22,7 +23,8 @@ public class SecurityConfig {
         // Materialize the cookie on the initial Swagger GET, before Try it out.
         var handler = new CsrfTokenRequestAttributeHandler();
         handler.setCsrfRequestAttributeName(null);
-        return http.csrf(c -> c.csrfTokenRepository(csrf).csrfTokenRequestHandler(handler))
+        return http.cors(Customizer.withDefaults())
+                .csrf(c -> c.csrfTokenRepository(csrf).csrfTokenRequestHandler(handler))
                 .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> res.setStatus(401))
                         .accessDeniedHandler((req,res,ex) -> {

@@ -1,6 +1,8 @@
 package com.samplebank.creditcard;
 
 import jakarta.servlet.http.Cookie;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
     "app.jwt.secret=test-only-jwt-material-1234567890123456",
     "app.crypto.key=test-only-crypto-material-1234567890123456"})
 @AutoConfigureMockMvc
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ApplicationIntegrationTest {
+    @Autowired ObjectMapper mapper;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
     private Cookie csrf;
@@ -42,6 +46,64 @@ class ApplicationIntegrationTest {
         mvc.perform(send(AUTH+"register",json)).andExpect(status().isCreated());
         return mvc.perform(send(AUTH+"login",json)).andExpect(status().isOk())
                 .andReturn().getResponse().getCookie("accessToken");
+    }
+
+    @Test void preflightUsesConfiguredFrontendOrigin() throws Exception {
+        String frontend = "http://localhost:3000";
+        mvc.perform(options(APPS).header("Origin", frontend)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type,x-xsrf-token"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", frontend))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+        mvc.perform(options(APPS).header("Origin", "https://untrusted.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        mvc.perform(get(APPS).header("Origin", frontend)).andExpect(status().isUnauthorized());
+    }
+
+    @Test void pinLifecycle() throws Exception {
+        csrf = mvc.perform(get(AUTH+"csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        Cookie owner = signup("owner");
+        Cookie other = signup("other");
+        var submitted = mvc.perform(send(APPS, BODY).cookie(owner)).andExpect(status().isAccepted())
+                .andReturn().getResponse();
+        String appId = mapper.readTree(submitted.getContentAsString()).get("applicationId").asText();
+        String reveal = "/api/v1/cards/credentials/" + appId;
+        mvc.perform(send(reveal, "").cookie(other)).andExpect(status().isNotFound());
+        var response = mvc.perform(send(reveal, "").cookie(owner)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store")).andReturn().getResponse();
+        var credentials = mapper.readTree(response.getContentAsString());
+        mvc.perform(send(reveal, "").cookie(owner)).andExpect(status().isConflict());
+        String cardId = credentials.get("cardId").asText();
+        String initial = credentials.get("firstTimePin").asText();
+        String next = initial.equals("7391") ? "8162" : "7391";
+        var request = mapper.createObjectNode().put("cardNumber", credentials.get("cardNumber").asText())
+                .put("identityNumber", "X1234567").put("firstTimePin", initial)
+                .put("newPin", next).put("confirmPin", initial);
+        String change = "/api/v1/pin/change";
+        mvc.perform(send(change, request.toString()).cookie(owner)).andExpect(status().isBadRequest());
+        request.put("confirmPin", next).put("firstTimePin", next);
+        for (int expected : new int[]{401, 401, 423}) {
+            mvc.perform(send(change, request.toString()).cookie(owner)).andExpect(status().is(expected));
+        }
+        request.put("firstTimePin", initial);
+        mvc.perform(send(change, request.toString()).cookie(owner)).andExpect(status().is(423));
+        String unlock = "/api/v1/staff/cards/" + cardId + "/unlock";
+        String reason = "{\"reason\":\"Customer identity confirmed\"}";
+        mvc.perform(send(unlock, reason).cookie(owner)).andExpect(status().isForbidden());
+        db.update("update users set role='CREDIT_OFFICER' where email='other@example.org'");
+        mvc.perform(send(unlock, reason).cookie(other)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PIN_CHANGE_REQUIRED"));
+        mvc.perform(send(change, request.toString()).cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cardStatus").value("ACTIVE"));
+        mvc.perform(send(change, request.toString()).cookie(owner)).andExpect(status().isConflict());
+        assertEquals(1, db.queryForObject("select count(*) from cards where status='ACTIVE' " +
+                "and first_pin_encrypted is null and failed_attempts=0", Integer.class));
+        assertEquals(6, db.queryForObject("select count(*) from audit_logs where action='PIN_CHANGE_FAILED'", Integer.class));
+        assertEquals(1, db.queryForObject("select count(*) from audit_logs where action='PIN_CHANGED'", Integer.class));
+        assertEquals(1, db.queryForObject("select count(*) from audit_logs where action='CARD_UNLOCKED'", Integer.class));
     }
 
     @Test void swaggerRegistration() throws Exception {
