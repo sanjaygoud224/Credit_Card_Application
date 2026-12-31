@@ -1,0 +1,1681 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Credit Card Application API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/csrf": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get CSRF token",
+        "operationId": "endpoint1",
+        "description": "Access: Public. Also sets the XSRF-TOKEN cookie.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "headerName": "X-XSRF-TOKEN",
+                  "token": "<csrf-token>"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signup",
+        "operationId": "endpoint2",
+        "description": "Access: Public. Password: 8+ characters with upper, lower, digit and symbol. Role is always CUSTOMER.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "userId": "USR-501",
+                  "customerId": "CUS-501",
+                  "firstName": "Asha",
+                  "lastName": "Rao",
+                  "email": "asha@example.com",
+                  "role": "CUSTOMER"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_EXISTS"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "firstName": "Asha",
+                "lastName": "Rao",
+                "email": "asha@example.com",
+                "password": "Str0ng@Pass",
+                "confirmPassword": "Str0ng@Pass"
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "endpoint3",
+        "description": "Access: Public. Sets accessToken and refreshToken cookies. 5 failures lock the account for 15 minutes.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "userId": "USR-501",
+                  "firstName": "Asha",
+                  "email": "asha@example.com",
+                  "role": "CUSTOMER",
+                  "expiresInSeconds": 900
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS"
+          },
+          "403": {
+            "description": "ACCOUNT_DISABLED"
+          },
+          "423": {
+            "description": "ACCOUNT_LOCKED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "asha@example.com",
+                "password": "Str0ng@Pass"
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Refresh session",
+        "operationId": "endpoint4",
+        "description": "Access: Refresh cookie. Replaces both cookies.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "expiresInSeconds": 900
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "REFRESH_TOKEN_INVALID"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "refreshCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout",
+        "operationId": "endpoint5",
+        "description": "Access: Refresh cookie. Revokes the refresh token and clears cookies.",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "refreshCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Current user",
+        "operationId": "endpoint6",
+        "description": "Access: Any role. customerId is null for staff.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "userId": "USR-501",
+                  "customerId": "CUS-501",
+                  "firstName": "Asha",
+                  "lastName": "Rao",
+                  "email": "asha@example.com",
+                  "role": "CUSTOMER"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/password": {
+      "put": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change account password",
+        "operationId": "endpoint7",
+        "description": "Access: Any role. Revokes all refresh tokens and clears cookies.",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "CURRENT_PASSWORD_WRONG"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "currentPassword": "Str0ng@Pass",
+                "newPassword": "N3wer@Pass",
+                "confirmPassword": "N3wer@Pass"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/applications": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Submit application",
+        "operationId": "endpoint8",
+        "description": "Access: CUSTOMER. Age 18+, salary above 0. employment.type: SALARIED or SELF_EMPLOYED (employerName optional). identity.type: PASSPORT, NATIONAL_ID, DRIVING_LICENSE.",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "applicationId": "APP-1001",
+                  "status": "SUBMITTED",
+                  "submittedAt": "2026-12-31T10:15:30Z"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_APPLICATION"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "dateOfBirth": "1995-04-12",
+                "mobile": "+919000000000",
+                "employment": {
+                  "type": "SALARIED",
+                  "employerName": "Example Ltd",
+                  "annualSalaryUsd": 90000,
+                  "existingCardCount": 0
+                },
+                "identity": {
+                  "type": "PASSPORT",
+                  "number": "X1234567"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "List my applications",
+        "operationId": "endpoint9",
+        "description": "Access: CUSTOMER. Query: page, size.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "content": [
+                    {
+                      "applicationId": "APP-1001",
+                      "status": "APPROVED",
+                      "submittedAt": "2026-12-31T10:15:30Z"
+                    }
+                  ],
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/applications/{applicationId}": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Application status",
+        "operationId": "endpoint10",
+        "description": "Access: CUSTOMER. Status: SUBMITTED, SCORING, APPROVED, DOCUMENTS_REQUIRED, REJECTED (reserved).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "applicationId": "APP-1001",
+                  "status": "APPROVED",
+                  "creditScore": 150,
+                  "cardId": "CARD-9001",
+                  "cardType": "VISA",
+                  "creditLimitUsd": 10000,
+                  "message": "Your card is ready",
+                  "submittedAt": "2026-12-31T10:15:30Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "APPLICATION_NOT_FOUND"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cards": {
+      "get": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "List my cards",
+        "operationId": "endpoint11",
+        "description": "Access: CUSTOMER. Card status: PIN_CHANGE_REQUIRED, ACTIVE, LOCKED.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "cardId": "CARD-9001",
+                    "maskedCardNumber": "**** **** **** 1111",
+                    "cardType": "VISA",
+                    "creditLimitUsd": 10000,
+                    "status": "PIN_CHANGE_REQUIRED"
+                  }
+                ]
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cards/{cardId}": {
+      "get": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Get one card",
+        "operationId": "endpoint12",
+        "description": "Access: CUSTOMER. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "cardId": "CARD-9001",
+                  "applicationId": "APP-1001",
+                  "maskedCardNumber": "**** **** **** 1111",
+                  "cardType": "VISA",
+                  "creditLimitUsd": 10000,
+                  "status": "PIN_CHANGE_REQUIRED",
+                  "issuedAt": "2026-12-31T10:15:30Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CARD_NOT_FOUND"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cards/credentials/{applicationId}": {
+      "post": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Reveal credentials once",
+        "operationId": "endpoint13",
+        "description": "Access: CUSTOMER. Response must send Cache-Control: no-store.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "cardId": "CARD-9001",
+                  "cardNumber": "4111111111111111",
+                  "firstTimePin": "4827",
+                  "cardType": "VISA",
+                  "creditLimitUsd": 10000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CARD_NOT_FOUND"
+          },
+          "409": {
+            "description": "CREDENTIALS_ALREADY_VIEWED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/pin/change": {
+      "post": {
+        "tags": [
+          "PIN"
+        ],
+        "summary": "Change first-time PIN",
+        "operationId": "endpoint14",
+        "description": "Access: CUSTOMER. Locks after 3 failures. Every attempt is audited.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "PIN changed successfully",
+                  "cardStatus": "ACTIVE"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_DETAILS"
+          },
+          "409": {
+            "description": "PIN_ALREADY_CHANGED"
+          },
+          "423": {
+            "description": "CARD_LOCKED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "cardNumber": "4111111111111111",
+                "firstTimePin": "4827",
+                "identityNumber": "X1234567",
+                "newPin": "7391",
+                "confirmPin": "7391"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/applications": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "summary": "List all applications",
+        "operationId": "endpoint15",
+        "description": "Access: CREDIT_OFFICER, ADMIN. Query: status (optional), page, size.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "content": [
+                    {
+                      "applicationId": "APP-1002",
+                      "customerName": "Ravi Kumar",
+                      "status": "DOCUMENTS_REQUIRED",
+                      "creditScore": 50,
+                      "submittedAt": "2026-12-31T10:15:30Z"
+                    }
+                  ],
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/applications/{applicationId}": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "summary": "View one application",
+        "operationId": "endpoint16",
+        "description": "Access: CREDIT_OFFICER, ADMIN. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "applicationId": "APP-1002",
+                  "customerId": "CUS-502",
+                  "customerName": "Ravi Kumar",
+                  "email": "ravi@example.com",
+                  "dateOfBirth": "1998-08-20",
+                  "employment": {
+                    "type": "SELF_EMPLOYED",
+                    "employerName": null,
+                    "annualSalaryUsd": 30000,
+                    "existingCardCount": 0
+                  },
+                  "identity": {
+                    "type": "NATIONAL_ID",
+                    "maskedNumber": "******4321"
+                  },
+                  "status": "DOCUMENTS_REQUIRED",
+                  "creditScore": 50,
+                  "cardId": null,
+                  "submittedAt": "2026-12-31T10:15:30Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "APPLICATION_NOT_FOUND"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/cards/{cardId}/unlock": {
+      "post": {
+        "tags": [
+          "Staff"
+        ],
+        "summary": "Unlock card",
+        "operationId": "endpoint17",
+        "description": "Access: CREDIT_OFFICER, ADMIN. Resets the failure count; audited.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "cardId": "CARD-9001",
+                  "status": "PIN_CHANGE_REQUIRED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CARD_NOT_FOUND"
+          },
+          "409": {
+            "description": "CARD_NOT_LOCKED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "reason": "Customer identity confirmed"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List users",
+        "operationId": "endpoint18",
+        "description": "Access: ADMIN. Query: role, page, size.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "content": [
+                    {
+                      "userId": "USR-2",
+                      "firstName": "Meena",
+                      "lastName": "Shah",
+                      "email": "meena@bank.example",
+                      "role": "CREDIT_OFFICER",
+                      "enabled": true
+                    }
+                  ],
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create staff user",
+        "operationId": "endpoint19",
+        "description": "Access: ADMIN. role: CREDIT_OFFICER or ADMIN.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "userId": "USR-2",
+                  "email": "meena@bank.example",
+                  "role": "CREDIT_OFFICER",
+                  "enabled": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_EXISTS"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "firstName": "Meena",
+                "lastName": "Shah",
+                "email": "meena@bank.example",
+                "temporaryPassword": "Temp@1234",
+                "role": "CREDIT_OFFICER"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{userId}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update staff user",
+        "operationId": "endpoint20",
+        "description": "Access: ADMIN. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "userId": "USR-2",
+                  "email": "meena@bank.example",
+                  "role": "ADMIN",
+                  "enabled": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "USER_NOT_FOUND"
+          },
+          "409": {
+            "description": "CANNOT_MODIFY_SELF"
+          },
+          "422": {
+            "description": "ROLE_CHANGE_NOT_ALLOWED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "ADMIN",
+                "enabled": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Audit logs",
+        "operationId": "endpoint21",
+        "description": "Access: ADMIN. Query: action (PIN_CHANGED, PIN_CHANGE_FAILED, CARD_UNLOCKED), page, size.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "content": [
+                    {
+                      "auditId": "AUD-1",
+                      "action": "PIN_CHANGE_FAILED",
+                      "actorUserId": "USR-501",
+                      "targetId": "CARD-9001",
+                      "outcome": "FAILURE",
+                      "timestamp": "2026-12-31T10:15:30Z"
+                    }
+                  ],
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Dashboard summary",
+        "operationId": "endpoint22",
+        "description": "Access: ADMIN. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "totalApplications": 12,
+                  "approved": 8,
+                  "documentsRequired": 3,
+                  "inProgress": 1,
+                  "rejected": 0
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/internal/scores/evaluate": {
+      "post": {
+        "tags": [
+          "Internal"
+        ],
+        "summary": "Evaluate score",
+        "operationId": "endpoint23",
+        "description": "Access: X-Internal-Key. Stored score wins. Else: 2+ cards 300; salary >200000 500; 50000-200000 150; below 50000 50.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "customerId": "CUS-501",
+                  "score": 150,
+                  "source": "CALCULATED"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "customerId": "CUS-501",
+                "annualSalaryUsd": 90000,
+                "existingCardCount": 0
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "internalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/internal/scores/{customerId}": {
+      "get": {
+        "tags": [
+          "Internal"
+        ],
+        "summary": "Get stored score",
+        "operationId": "endpoint24",
+        "description": "Access: X-Internal-Key. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "customerId": "CUS-501",
+                  "score": 150,
+                  "source": "EXISTING"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SCORE_NOT_FOUND"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "internalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/internal/cards": {
+      "post": {
+        "tags": [
+          "Internal"
+        ],
+        "summary": "Issue card",
+        "operationId": "endpoint25",
+        "description": "Access: X-Internal-Key. 500+ PLATINUM 40000; 300-499 GOLD 20000; 150-299 VISA 10000; below 150 documents required.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "cardId": "CARD-9001",
+                  "cardType": "VISA",
+                  "creditLimitUsd": 10000
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CARD_ALREADY_ISSUED"
+          },
+          "422": {
+            "description": "SCORE_NOT_ELIGIBLE"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "applicationId": "APP-1001",
+                "customerId": "CUS-501",
+                "identityNumber": "X1234567",
+                "score": 150
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "internalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/internal/cards/verify": {
+      "post": {
+        "tags": [
+          "Internal"
+        ],
+        "summary": "Verify card details",
+        "operationId": "endpoint26",
+        "description": "Access: X-Internal-Key. ",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "cardId": "CARD-9001"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_DETAILS"
+          },
+          "409": {
+            "description": "PIN_ALREADY_CHANGED"
+          },
+          "423": {
+            "description": "CARD_LOCKED"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "customerId": "CUS-501",
+                "cardNumber": "4111111111111111",
+                "firstTimePin": "4827",
+                "identityNumber": "X1234567"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "internalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/internal/cards/{cardId}/pin": {
+      "put": {
+        "tags": [
+          "Internal"
+        ],
+        "summary": "Update PIN",
+        "operationId": "endpoint27",
+        "description": "Access: X-Internal-Key. ",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "404": {
+            "description": "CARD_NOT_FOUND"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "newPin": "7391"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "internalKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accessCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "accessToken"
+      },
+      "refreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken"
+      },
+      "internalKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Internal-Key"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "example": {
+          "timestamp": "2026-12-31T10:15:30Z",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "message": "One or more fields are invalid",
+          "path": "/api/v1/auth/register",
+          "fieldErrors": [
+            {
+              "field": "email",
+              "message": "Enter a valid email address"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
