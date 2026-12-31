@@ -1,1 +1,6 @@
-package com.samplebank.creditcard.repository; import com.samplebank.creditcard.entity.AuditLog; import java.util.*; public interface AuditLogRepository { List<AuditLog> findAll(); }
+package com.samplebank.creditcard.repository;
+
+import com.samplebank.creditcard.entity.AuditLog;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {}
