@@ -1,0 +1,1 @@
+package com.samplebank.creditcard.repository; import com.samplebank.creditcard.entity.CreditScore; import java.util.*; public interface CreditScoreRepository { Optional<CreditScore> findByCustomerId(Long id); }

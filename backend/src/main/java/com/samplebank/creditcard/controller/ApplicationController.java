@@ -1,0 +1,8 @@
+package com.samplebank.creditcard.controller;
+import com.samplebank.creditcard.service.BackendService; import org.springframework.web.bind.annotation.*; import java.util.*;
+@RestController @RequestMapping("/api/v1/applications") public class ApplicationController {private final BackendService s;public ApplicationController(BackendService s){this.s=s;}
+ @PostMapping public Map<String,Object> submit(@RequestBody Map<String,Object> r){return s.submit(r);}
+ @GetMapping public Map<String,Object> list(){return page(s.apps());}
+ @GetMapping("/{id}") public Map<String,Object> get(@PathVariable String id){return s.app(parse(id));}
+ static Long parse(String id){return Long.valueOf(id.replaceAll("[^0-9]",""));} static Map<String,Object> page(List<?> l){return Map.of("content",l,"page",0,"size",20,"totalElements",l.size(),"totalPages",l.isEmpty()?0:1);}
+}

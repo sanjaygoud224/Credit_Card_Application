@@ -1,0 +1,1 @@
+package com.samplebank.creditcard.repository; import com.samplebank.creditcard.entity.Application; import java.util.*; public interface ApplicationRepository { Optional<Application> findById(Long id); }
