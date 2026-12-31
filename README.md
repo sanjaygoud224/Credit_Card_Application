@@ -58,3 +58,4 @@ All paths above start with `/api/v1`. The internal endpoints show how scoring an
 ## Reference files
 - `docs/api-documentation.md`: request and response JSON for every endpoint
 - `docs/openapi.json`: paste into https://editor.swagger.io to view as Swagger
+- `docs/task-division.md`: who builds what, requirement coverage and priorities
