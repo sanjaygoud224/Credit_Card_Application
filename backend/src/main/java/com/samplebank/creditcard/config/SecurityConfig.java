@@ -19,9 +19,19 @@ public class SecurityConfig {
             @org.springframework.beans.factory.annotation.Value("${app.cookie.secure:true}") boolean secure) throws Exception {
         var csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrf.setCookieCustomizer(c -> c.secure(secure).sameSite("Lax").path("/"));
-        return http.csrf(c -> c.csrfTokenRepository(csrf).csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+        // Materialize the cookie on the initial Swagger GET, before Try it out.
+        var handler = new CsrfTokenRequestAttributeHandler();
+        handler.setCsrfRequestAttributeName(null);
+        return http.csrf(c -> c.csrfTokenRepository(csrf).csrfTokenRequestHandler(handler))
                 .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> res.setStatus(401)))
+                .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> res.setStatus(401))
+                        .accessDeniedHandler((req,res,ex) -> {
+                            res.setStatus(403);
+                            res.setContentType("application/json");
+                            res.getWriter().write(ex instanceof CsrfException
+                                    ? "{\"status\":403,\"code\":\"CSRF_INVALID\",\"message\":\"Refresh the page for a new CSRF token\"}"
+                                    : "{\"status\":403,\"code\":\"FORBIDDEN\"}");
+                        }))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/csrf","/api/v1/auth/register","/api/v1/auth/login",
                                 "/api/v1/auth/refresh","/api/v1/auth/logout","/swagger-ui/**","/v3/api-docs/**").permitAll()

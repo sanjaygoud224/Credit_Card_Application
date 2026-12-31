@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties={
+    "APP_COOKIE_SECURE=false",
     "spring.datasource.url=jdbc:h2:mem:cards;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "app.jwt.secret=test-only-jwt-material-1234567890123456",
@@ -41,6 +42,19 @@ class ApplicationIntegrationTest {
         mvc.perform(send(AUTH+"register",json)).andExpect(status().isCreated());
         return mvc.perform(send(AUTH+"login",json)).andExpect(status().isOk())
                 .andReturn().getResponse().getCookie("accessToken");
+    }
+
+    @Test void swaggerRegistration() throws Exception {
+        csrf = mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(csrf);
+        assertFalse(csrf.getSecure());
+        mvc.perform(post(AUTH+"register").cookie(csrf).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        mvc.perform(send(AUTH+"register", """
+                {"firstName":"Demo","lastName":"User","email":"demo@example.org",
+                "password":"lowercase123","confirmPassword":"lowercase123"}
+                """)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test void applicationToCard() throws Exception {
